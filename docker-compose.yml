@@ -19,6 +19,13 @@ volumes:
     driver: local
   ssl_data:
     driver: local
+secrets:
+  mysql_root_password:
+    file: ./secrets/mysql_root_password.secret
+  postgres_password:
+    file: ./secrets/postgres_password.secret
+  push_security_key:
+    file: ./secrets/push_security_key.secret
 services:
   memcached:
     image: memcached:1.6.39-alpine
@@ -86,6 +93,8 @@ services:
     env_file:
       - .env
       - .env_sql
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
 #    ports:
 #      - "5432:5432"
     volumes:
@@ -110,6 +119,10 @@ services:
       dev:
         aliases:
           - postgres
+    secrets:
+      - source: postgres_password
+        target: postgres_password
+        mode: 0400
   mysql:
     image: quay.io/bitrix24/percona-server:8.0.43-v1-rhel
     #image: quay.io/bitrix24/percona-server:8.4.6-v1-rhel
@@ -118,6 +131,8 @@ services:
     env_file:
       - .env
       - .env_sql
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
 #    ports:
 #      - "3306:3306"
 #      - "33060:33060"
@@ -140,6 +155,10 @@ services:
       dev:
         aliases:
           - mysql
+    secrets:
+      - source: mysql_root_password
+        target: mysql_root_password
+        mode: 0400
   php:
     image: quay.io/bitrix24/php:8.2.29-fpm-v1-alpine
     #image: quay.io/bitrix24/php:8.3.26-fpm-v1-alpine
@@ -217,9 +236,10 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-      - .env_push
       - .env_push_sub
       - .env_redis
+    environment:
+      PUSH_SECURITY_KEY_FILE: /run/secrets/push_security_key
 #    ports:
 #      - "8010:8010"
     init: true
@@ -228,6 +248,10 @@ services:
       - no-new-privileges
     cap_drop:
       - ALL
+    volumes:
+      - ./confs/push/push-entrypoint.sh:/docker-entrypoint-secret.sh:ro
+    entrypoint:
+      - /docker-entrypoint-secret.sh
     tmpfs:
       - /tmp:noexec,nodev,nosuid
       - /var/tmp:noexec,nodev,nosuid
@@ -238,15 +262,20 @@ services:
           - push_sub
     depends_on:
       - redis
+    secrets:
+      - source: push_security_key
+        target: push_security_key
+        mode: 0400
   push-pub:
     image: quay.io/bitrix24/push:3.1-v1-alpine
     container_name: dev_push_pub
     restart: unless-stopped
     env_file:
       - .env
-      - .env_push
       - .env_push_pub
       - .env_redis
+    environment:
+      PUSH_SECURITY_KEY_FILE: /run/secrets/push_security_key
 #    ports:
 #      - "9010:9010"
     init: true
@@ -255,6 +284,10 @@ services:
       - no-new-privileges
     cap_drop:
       - ALL
+    volumes:
+      - ./confs/push/push-entrypoint.sh:/docker-entrypoint-secret.sh:ro
+    entrypoint:
+      - /docker-entrypoint-secret.sh
     tmpfs:
       - /tmp:noexec,nodev,nosuid
       - /var/tmp:noexec,nodev,nosuid
@@ -265,6 +298,10 @@ services:
           - push_pub
     depends_on:
       - redis
+    secrets:
+      - source: push_security_key
+        target: push_security_key
+        mode: 0400
   sphinx:
     image: quay.io/bitrix24/sphinx:2.2.11-v1-alpine
     container_name: dev_sphinx
@@ -391,7 +428,7 @@ networks:
   dev:
     driver: bridge
     attachable: true
-    internal: false
+    internal: true
     ipam:
       driver: default
       config:

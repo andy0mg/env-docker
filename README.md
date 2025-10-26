@@ -148,56 +148,36 @@
 docker compose -f docker-compose-test.yml ps
 ```
 
-<a id="databasespasswords"></a>
-# Пароли к базам данных MySQL и PostgreSQL
+<a id="secrets"></a>
+# Автоматическая инициализация секретов
 
-> [!CAUTION]
-> Внимание! Перед первым запуском обязательно придумайте или сгенерируйте ваши уникальные пароли суперпользователей баз данных `MySQL` и `PostgreSQL`.
+> [!TIP]
+> Перед первым запуском выполните `./bin/init-secrets.sh`, чтобы автоматически создать все необходимые секреты.
 
-Для этого используем образ `Alpine Linux`:
+Ручное редактирование файлов `.env_sql` и `.env_push` больше не требуется. Скрипт [`bin/init-secrets.sh`](bin/init-secrets.sh) генерирует криптографически стойкие значения и сохраняет их в каталоге `./secrets/`:
+
+| Файл                                    | Использование                                     |
+|-----------------------------------------|---------------------------------------------------|
+| `secrets/mysql_root_password.secret`    | `MYSQL_ROOT_PASSWORD_FILE` для контейнера MySQL   |
+| `secrets/postgres_password.secret`      | `POSTGRES_PASSWORD_FILE` для контейнера PostgreSQL|
+| `secrets/push_security_key.secret`      | `PUSH_SECURITY_KEY_FILE` для push-контейнеров     |
+
+Каждый файл создаётся с правами `0600`, поэтому их безопасно подключать как [Docker secrets](https://docs.docker.com/compose/how-tos/use-secrets/). При запуске `docker compose` значения автоматически монтируются в `/run/secrets/*`, а сервисы читают их через переменные окружения `*_FILE`.
+
+### Использование
+
 ```bash
-docker pull alpine:3.21
+./bin/init-secrets.sh         # создать секреты, если их ещё нет
+./bin/init-secrets.sh --force # принудительно перегенерировать все значения
 ```
 
-Генерируем уникальный пароль для суперпользователя `root` базы данных `MySQL` с помощью команды:
+После генерации убедитесь, что в конфигурации не осталось шаблонов `CHANGE_*`:
+
 ```bash
-docker container run --rm --name mysql_password_generate alpine:3.21 sh -c "(cat /dev/urandom | tr -dc A-Za-z0-9\?\!\@\-\_\+\%\(\)\{\}\[\]\= | head -c 16) | tr -d '\' | tr -d '^' && echo ''"
+./bin/check-placeholders.sh
 ```
 
-Генерируем уникальный пароль для суперпользователя `postgres` базы данных `PostgreSQL` с помощью команды:
-```bash
-docker container run --rm --name postgresql_password_generate alpine:3.21 sh -c "(cat /dev/urandom | tr -dc A-Za-z0-9\?\!\@\-\_\+\%\(\)\{\}\[\]\= | head -c 16) | tr -d '\' | tr -d '^' && echo ''"
-```
-
-Шаблон пароля для суперпользователя `root` базы данных `MySQL` (`CHANGE_MYSQL_ROOT_PASSWORD_HERE`) и шаблон пароля для суперпользователя `postgres` базы данных `PostgreSQL` (`CHANGE_POSTGRESQL_POSTGRES_PASSWORD_HERE`) хранятся в файле `.env_sql` в виде:
-```bash
-MYSQL_ROOT_PASSWORD="CHANGE_MYSQL_ROOT_PASSWORD_HERE"
-POSTGRES_PASSWORD="CHANGE_POSTGRESQL_POSTGRES_PASSWORD_HERE"
-```
-
-Обязательно измените значения в файле `.env_sql`, заменив шаблоны `CHANGE_MYSQL_ROOT_PASSWORD_HERE` и `CHANGE_POSTGRESQL_POSTGRES_PASSWORD_HERE` на ваши значения.
-
-<a id="pushserversecretkey"></a>
-# Секретный ключ для Push-сервера
-
-> [!CAUTION]
-> Внимание! Перед первым запуском обязательно придумайте или сгенерируйте ваш уникальный секретный ключ для Push-сервера.
-
-Для этого используем образ `Alpine Linux`:
-```bash
-docker pull alpine:3.21
-```
-
-Генерируем уникальный секретный ключ с помощью команды:
-```bash
-docker container run --rm --name push_server_key_generate alpine:3.21 sh -c "(cat /dev/urandom | tr -dc A-Za-z0-9 | head -c 128) && echo ''"
-```
-
-Шаблон секретного ключа (`CHANGE_SECURITY_KEY_HERE`) для подписи соединения между клиентом и Push-сервером хранится в файле `.env_push` в виде:
-```bash
-PUSH_SECURITY_KEY=CHANGE_SECURITY_KEY_HERE
-```
-Обязательно измените значение вашего уникального секретного ключа в файле `.env_push`, заменив шаблон `CHANGE_SECURITY_KEY_HERE` на ваше значение.
+Скрипт завершится с ошибкой, если найдёт незаменённые плейсхолдеры.
 
 <a id="timezone"></a>
 # Часовой пояс (timezone)
