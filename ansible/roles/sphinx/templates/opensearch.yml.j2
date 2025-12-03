@@ -1,0 +1,7 @@
+cluster.name: {{ opensearch_cluster_name }}
+node.name: {{ inventory_hostname }}
+path.data: /var/lib/opensearch
+path.logs: /var/log/opensearch
+network.host: 0.0.0.0
+discovery.type: single-node
+plugins.security.disabled: true

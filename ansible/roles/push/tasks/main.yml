@@ -1,0 +1,49 @@
+---
+- name: Install push stack packages
+  ansible.builtin.apt:
+    name:
+      - redis-server
+      - nodejs
+      - npm
+    state: present
+    update_cache: true
+
+- name: Ensure Redis is enabled and running
+  ansible.builtin.service:
+    name: redis-server
+    state: started
+    enabled: true
+
+- name: Create Bitrix push directory
+  ansible.builtin.file:
+    path: "{{ bitrix_push_path }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+
+- name: Deploy Bitrix push server config
+  ansible.builtin.template:
+    src: push-config.json.j2
+    dest: "{{ bitrix_push_path }}/config.json"
+    owner: www-data
+    group: www-data
+    mode: "0644"
+
+- name: Deploy Bitrix push server unit
+  ansible.builtin.template:
+    src: bitrix-push-server.service.j2
+    dest: /etc/systemd/system/bitrix-push-server.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart bitrix push server
+
+- name: Enable bitrix push server service
+  ansible.builtin.systemd:
+    name: bitrix-push-server
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,14 @@
+[Unit]
+Description=Bitrix Push Server
+After=network.target redis-server.service
+
+[Service]
+WorkingDirectory={{ bitrix_push_path }}
+ExecStart=/usr/bin/node {{ bitrix_push_path }}/server.js --config {{ bitrix_push_path }}/config.json
+Restart=always
+User=www-data
+Group=www-data
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

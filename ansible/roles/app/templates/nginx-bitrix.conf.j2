@@ -1,0 +1,25 @@
+server {
+    listen 80;
+    server_name {{ domain_name }};
+    root {{ app_root }};
+    index index.php index.html index.htm;
+
+    access_log {{ nginx_log_dir }}/bitrix-app.access.log;
+    error_log {{ nginx_log_dir }}/bitrix-app.error.log;
+
+    location /bitrix/pub/ {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~* \.(php|php5)$ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php{{ php_version }}-fpm-bitrix.sock;
+        fastcgi_buffers 16 16k;
+        fastcgi_buffer_size 32k;
+    }
+
+    location / {
+        try_files $uri $uri/ /bitrix/urlrewrite.php;
+    }
+}

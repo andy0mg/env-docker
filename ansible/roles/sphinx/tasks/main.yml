@@ -1,0 +1,48 @@
+---
+- name: Install dependencies
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - openjdk-11-jdk
+    state: present
+    update_cache: true
+
+- name: Add OpenSearch GPG key
+  ansible.builtin.apt_key:
+    url: https://artifacts.opensearch.org/publickeys/opensearch.pgp
+    state: present
+
+- name: Add OpenSearch repository
+  ansible.builtin.apt_repository:
+    repo: "deb https://artifacts.opensearch.org/releases/bundle/opensearch/{{ opensearch_version }}/apt stable main"
+    state: present
+
+- name: Install OpenSearch
+  ansible.builtin.apt:
+    name: opensearch
+    state: present
+    update_cache: true
+
+- name: Configure OpenSearch
+  ansible.builtin.template:
+    src: opensearch.yml.j2
+    dest: /etc/opensearch/opensearch.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart opensearch
+
+- name: Ensure OpenSearch limits are configured
+  ansible.builtin.lineinfile:
+    path: /etc/security/limits.d/opensearch.conf
+    line: "{{ item }}"
+    create: true
+  loop:
+    - opensearch soft nofile 65536
+    - opensearch hard nofile 65536
+
+- name: Enable and start OpenSearch
+  ansible.builtin.service:
+    name: opensearch
+    enabled: true
+    state: started
