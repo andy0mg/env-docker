@@ -1,0 +1,21 @@
+upstream bitrix_app {
+{% for host in balancer_backends %}
+    server {{ host }}:80;
+{% endfor %}
+}
+
+server {
+    listen 80;
+    server_name {{ domain_name }};
+
+    access_log {{ nginx_log_dir }}/bitrix-balancer.access.log;
+    error_log {{ nginx_log_dir }}/bitrix-balancer.error.log;
+
+    location / {
+        proxy_pass http://bitrix_app;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

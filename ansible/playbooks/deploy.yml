@@ -1,0 +1,36 @@
+---
+- name: Prepare all nodes
+  hosts: all
+  become: true
+  roles:
+    - role: common
+
+- name: Configure balancer nodes
+  hosts: balancer
+  become: true
+  roles:
+    - role: balancer
+
+- name: Configure application nodes
+  hosts: app
+  become: true
+  roles:
+    - role: app
+
+- name: Configure database nodes
+  hosts: db
+  become: true
+  roles:
+    - role: db
+
+- name: Configure push nodes
+  hosts: push
+  become: true
+  roles:
+    - role: push
+
+- name: Configure search nodes
+  hosts: sphinx
+  become: true
+  roles:
+    - role: sphinx

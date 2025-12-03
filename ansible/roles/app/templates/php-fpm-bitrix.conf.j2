@@ -1,0 +1,17 @@
+[bitrix]
+user = www-data
+group = www-data
+listen = /run/php/php{{ php_version }}-fpm-bitrix.sock
+listen.owner = www-data
+listen.group = www-data
+pm = dynamic
+pm.max_children = 20
+pm.start_servers = 4
+pm.min_spare_servers = 2
+pm.max_spare_servers = 6
+php_admin_value[session.save_handler] = memcached
+php_admin_value[session.save_path] = "{{ memcached_listen }}:{{ memcached_port }}"
+php_admin_value[opcache.memory_consumption] = 256
+php_admin_value[upload_max_filesize] = 64M
+php_admin_value[post_max_size] = 64M
+php_admin_value[max_execution_time] = 120

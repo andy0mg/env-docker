@@ -1,0 +1,9 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart bitrix push server
+  ansible.builtin.service:
+    name: bitrix-push-server
+    state: restarted

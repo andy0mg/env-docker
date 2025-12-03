@@ -1,0 +1,21 @@
+---
+project_name: bitrix24
+nginx_log_dir: /var/log/nginx
+php_packages:
+  - php{{ php_version }}
+  - php{{ php_version }}-fpm
+  - php{{ php_version }}-cli
+  - php{{ php_version }}-common
+  - php{{ php_version }}-xml
+  - php{{ php_version }}-gd
+  - php{{ php_version }}-curl
+  - php{{ php_version }}-mbstring
+  - php{{ php_version }}-zip
+memcached_listen: 127.0.0.1
+memcached_port: 11211
+postgresql_version: "15"
+postgresql_listen_address: "0.0.0.0"
+bitrix_push_repo: https://github.com/bitrix-examples/bitrix-push-server.git
+bitrix_push_path: /opt/bitrix-push-server
+opensearch_version: "2.x"
+opensearch_cluster_name: bitrix-search

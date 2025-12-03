@@ -1,0 +1,38 @@
+image: python:3.11
+
+variables:
+  ANSIBLE_CONFIG: ansible/ansible.cfg
+  INVENTORY_PATH: ansible/inventories/example/hosts.yml
+  PLAYBOOK_PATH: ansible/playbooks/deploy.yml
+
+stages:
+  - lint
+  - deploy
+
+before_script:
+  - pip install --no-cache-dir ansible ansible-lint
+  - ansible-galaxy collection install -r ansible/requirements.yml
+
+lint:
+  stage: lint
+  script:
+    - ansible-lint "$PLAYBOOK_PATH"
+  rules:
+    - if: $CI_COMMIT_BRANCH
+
+deploy:
+  stage: deploy
+  script:
+    - |
+      if [ -n "$ANSIBLE_PRIVATE_KEY" ]; then
+        echo "$ANSIBLE_PRIVATE_KEY" > /tmp/ansible.key
+        chmod 600 /tmp/ansible.key
+        export ANSIBLE_PRIVATE_KEY_FILE=/tmp/ansible.key
+      fi
+    - ansible-playbook "$PLAYBOOK_PATH" -i "$INVENTORY_PATH"
+  environment:
+    name: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+      allow_failure: false
